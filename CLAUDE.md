@@ -17,3 +17,13 @@ GitHub Issues on `BehavioralDataAnalysis/R_package`, driven with the `gh` CLI.
 - **Claim**: assign the ticket to `BuissonFlorent` before any work.
 - **Frontier**: open sub-issues of the map with no assignee whose blockers are all closed.
 - **Resolve**: post the answer as a comment, close the issue, and add a line to the map's "Decisions so far".
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `BehavioralDataAnalysis/R_package`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.

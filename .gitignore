@@ -5,6 +5,7 @@
 .DS_Store
 /dev_utils
 /local_test_data
-docs
+/docs/*
+!/docs/agents/
 inst/doc
 temp_working_script.R
