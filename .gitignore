@@ -7,5 +7,6 @@
 /local_test_data
 /docs/*
 !/docs/agents/
+!/docs/adr/
 inst/doc
 temp_working_script.R
