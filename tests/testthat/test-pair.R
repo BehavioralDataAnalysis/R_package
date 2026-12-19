@@ -6,22 +6,12 @@ test_that("pair yields an error when data is empty", {
 })
 
 test_that("pair yields an error when data contains NA values", {
-  expect_error(pair(df_na, 'id'), "please address NA values before using this function")
+  expect_error(pair(df_na, 'id'), "please address NA values in the matching variables before using this function")
 })
 
 test_that("pair yields an error when the id passed doesn't match any column name", {
   expect_error(pair(df_num, 'not_an_id'),
                "the id string doesn't match any column name")
-})
-
-test_that("pair generates a warning when the data has no numeric variable", {
-  df_all_char <- data.frame(
-    id = 1:5,
-    x = c('a', 'a', 'b', 'c', 'b'),
-    y = c('red', 'blue', 'red', 'blue', 'blue')
-  )
-  expect_warning(pair(df_all_char, 'id'),
-                 "The data has no numeric variables. Results may be unstable.")
 })
 
 ### Tests with numerical id column

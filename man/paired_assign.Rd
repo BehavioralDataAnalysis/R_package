@@ -4,7 +4,7 @@
 \alias{paired_assign}
 \title{Create a stratified assignment, or pair matching}
 \usage{
-paired_assign(df, id, n.groups = 2)
+paired_assign(df, id, n.groups = 2, matching.vars = NULL)
 }
 \arguments{
 \item{df}{data to use}

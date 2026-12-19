@@ -80,6 +80,24 @@ test_that("integer matching variables are used alongside categorical ones", {
   expect_equal(strat_df$matched.set, c(1L, 2L, 3L, 2L, 1L, 3L))
 })
 
+test_that("matching.vars limits matching to the columns it names", {
+  # On x and y, 1 would match 2; on x alone, 1 matches 3
+  df1 <- data.frame(id = 1:4, x = c(1, 10, 1.1, 10.1), y = c(1, 1, 100, 100))
+  strat_df <- paired_assign(df1, id = 'id', matching.vars = 'x')
+  expect_equal(strat_df$matched.set, c(1L, 2L, 1L, 2L))
+  expect_equal(colnames(strat_df), c("id", "x", "y", "grp", "matched.set"))
+})
+
+test_that("matching.vars must name existing columns other than id", {
+  df1 <- data.frame(id = 1:4, x = c(1, 10, 1.1, 10.1), y = c(1, 1, 100, 100))
+  expect_error(paired_assign(df1, 'id', matching.vars = c('x', 'id')),
+               "matching.vars can't include the id column")
+  expect_error(paired_assign(df1, 'id', matching.vars = c('x', 'w')),
+               "matching.vars names columns that don't exist: w")
+  expect_error(paired_assign(df1, 'id', matching.vars = character(0)),
+               "matching.vars is empty")
+})
+
 test_that("every matched set gets distinct experimental groups, complete sets get all of them", {
   df1 <- data.frame(id = 1:8, x = c(1, 1.5, 1.7, 5, 5.5, 5.7, 10, 10.5))
   set.seed(42)
@@ -138,4 +156,53 @@ test_that("paired assignment works with starwars data and 3 groups", {
   expect_equal(nrow(strat_df), nrow(starwars_df))
   group_sizes <- table(strat_df$grp)
   expect_lte(max(group_sizes) - min(group_sizes), 1)
+})
+
+##### Input validation #####
+
+test_that("id must be a single column with unique, non-missing values", {
+  df1 <- data.frame(id = 1:4, id2 = letters[1:4], x = c(1, 10, 1.1, 10.1))
+  expect_error(paired_assign(df1, c('id', 'id2')), "id must be the name of a single column")
+  expect_error(paired_assign(df1, 'not_an_id'), "the id string doesn't match any column name")
+  df1$id <- c(1, 2, 2, 4)
+  expect_error(paired_assign(df1, 'id'), "the id column has duplicated values")
+  df1$id <- c(1, 2, NA, 4)
+  expect_error(paired_assign(df1, 'id'), "the id column has NA values")
+})
+
+test_that("n.groups must be a whole number of at least 2, and no more than the number of subjects", {
+  df1 <- data.frame(id = 1:4, x = c(1, 10, 1.1, 10.1))
+  expect_error(paired_assign(df1, 'id', n.groups = 1), "n.groups must be a whole number of at least 2")
+  expect_error(paired_assign(df1, 'id', n.groups = 2.5), "n.groups must be a whole number of at least 2")
+  expect_error(paired_assign(df1, 'id', n.groups = 5), "the data has fewer rows than n.groups")
+})
+
+test_that("NA values are an error only in the matching variables", {
+  df1 <- data.frame(id = 1:4, x = c(1, 10, 1.1, 10.1), note = c("a", NA, NA, "d"))
+  strat_df <- paired_assign(df1, 'id', matching.vars = 'x')
+  expect_equal(strat_df$note, c("a", NA, NA, "d"))
+  expect_error(paired_assign(df1, 'id'), "please address NA values in the matching variables")
+})
+
+test_that("logical matching variables are categorical, and categorical-only matching doesn't warn", {
+  df1 <- data.frame(id = 1:4, flag = c(TRUE, FALSE, TRUE, FALSE))
+  expect_no_warning(strat_df <- paired_assign(df1, 'id'))
+  expect_equal(strat_df$matched.set, c(1L, 2L, 1L, 2L))
+})
+
+test_that("matching variables of other types are an error naming the column", {
+  df1 <- data.frame(id = 1:4, x = c(1, 10, 1.1, 10.1),
+                    when = as.Date("2026-01-01") + 0:3)
+  expect_error(paired_assign(df1, 'id'),
+               "matching variables must be numeric, factor, character or logical: when")
+  expect_no_error(paired_assign(df1, 'id', matching.vars = 'x'))
+})
+
+test_that("paired_assign won't overwrite existing grp or matched.set columns", {
+  df1 <- data.frame(id = 1:4, x = c(1, 10, 1.1, 10.1), grp = 1)
+  expect_error(paired_assign(df1, 'id', matching.vars = 'x'),
+               "the data already has a column named grp")
+  names(df1)[3] <- "matched.set"
+  expect_error(paired_assign(df1, 'id', matching.vars = 'x'),
+               "the data already has a column named matched.set")
 })
