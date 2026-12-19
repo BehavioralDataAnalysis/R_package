@@ -56,6 +56,30 @@ test_that("paired_assign works on a data.frame with a single matching variable",
   expect_equal(strat_df$matched.set, c(1L, 1L, 2L, 2L, 3L, 3L))
 })
 
+test_that("a subject is never matched with itself, however far apart subjects are", {
+  # Distance between the two subjects is sqrt(10), more than N + 1 = 3
+  df1 <- cbind(id = 1:2, as.data.frame(matrix(rep(c(0, 1), 10), nrow = 2)))
+  strat_df <- paired_assign(df1, id = 'id')
+  expect_equal(strat_df$id, 1:2)
+  expect_equal(strat_df$matched.set, c(1L, 1L))
+  expect_setequal(strat_df$grp, 0:1)
+})
+
+test_that("integer matching variables are used when no column is a double", {
+  df1 <- data.frame(id = 1:6, x = c(1L, 2L, 50L, 51L, 100L, 101L))
+  strat_df <- paired_assign(df1, id = 'id')
+  expect_equal(strat_df$matched.set, c(1L, 1L, 2L, 2L, 3L, 3L))
+})
+
+test_that("integer matching variables are used alongside categorical ones", {
+  # On z alone, 1 would match 2; on x and z, 1 matches 5, then 2 matches 4
+  df1 <- data.frame(id = 1:6,
+                    x = c(1L, 100L, 2L, 101L, 50L, 51L),
+                    z = c("a", "a", "b", "b", "a", "b"))
+  strat_df <- paired_assign(df1, id = 'id')
+  expect_equal(strat_df$matched.set, c(1L, 2L, 3L, 2L, 1L, 3L))
+})
+
 test_that("every matched set gets distinct experimental groups, complete sets get all of them", {
   df1 <- data.frame(id = 1:8, x = c(1, 1.5, 1.7, 5, 5.5, 5.7, 10, 10.5))
   set.seed(42)

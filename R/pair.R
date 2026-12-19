@@ -88,30 +88,26 @@ checks_and_preps_dmat <- function(df, id){
   # Extracting the matching variables for distance measurement
   matching_vars <- df[, !names(df) %in% id, drop = FALSE]
 
-  #Handling numeric variables
-  normalized_vars <- data.frame(nrow(matching_vars))
-  if(any(sapply(matching_vars, class)=='numeric')){
-    normalized_vars <- matching_vars %>%
-      dplyr::select_if(function(x) is.numeric(x)|is.integer(x)) %>%
-      dplyr::mutate(dplyr::across(everything(), .fns = scales::rescale))
+  num_cols <- vapply(matching_vars, is.numeric, logical(1))
+  cat_cols <- vapply(matching_vars, function(x) is.factor(x) | is.character(x), logical(1))
+
+  # Numeric matching variables (double or integer) are scaled to [0, 1]
+  features <- matrix(numeric(0), nrow = N, ncol = 0)
+  if(any(num_cols)){
+    num_vars <- lapply(as.list(matching_vars)[num_cols], scales::rescale)
+    features <- cbind(features, do.call(cbind, num_vars))
   } else {warning("The data has no numeric variables. Results may be unstable.")}
 
-  #Handling categorical variables
-  if(any(sapply(matching_vars, class)=='factor'|sapply(matching_vars, class)=='character')){
-    cat_vars <- matching_vars %>%
-      dplyr::select_if(function(x) is.factor(x)|is.character(x)) %>%
-      dplyr::mutate(dplyr::across(everything(), .fns = as.factor))
-
-    #One-hot encoding categorical variables
-    normalized_cat_vars <- as.data.frame(stats::model.matrix( ~.-1, data = cat_vars))
-    normalized_vars <- normalized_vars %>% cbind(normalized_cat_vars)
+  # Categorical matching variables are one-hot encoded
+  if(any(cat_cols)){
+    cat_vars <- as.data.frame(lapply(as.list(matching_vars)[cat_cols], as.factor))
+    features <- cbind(features, stats::model.matrix( ~.-1, data = cat_vars))
   }
 
   #Calculating distance matrix
-  d_mat <- normalized_vars %>%
-    stats::dist(method = 'euclidean', diag = TRUE, upper = TRUE) %>%
-    as.matrix()
-  diag(d_mat) <- N + 1
+  d_mat <- as.matrix(stats::dist(features, method = 'euclidean', diag = TRUE, upper = TRUE))
+  # A subject can't be its own match, however large the other distances are
+  diag(d_mat) <- Inf
 
   return(d_mat)
 }
