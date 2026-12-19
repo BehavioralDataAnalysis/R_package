@@ -8,6 +8,12 @@ on:
 
 name: R-CMD-check
 
+# A new push to a PR cancels the PR's older run. Pushes to main get their own
+# group (run_id) and are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
@@ -38,6 +44,8 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+          # Build source packages (all of R-devel's dependencies) on all 4 runner CPUs.
+          Ncpus: 4
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
