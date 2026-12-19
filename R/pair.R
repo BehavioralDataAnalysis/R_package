@@ -1,24 +1,29 @@
-#' Creates a list of pairs of rows close to each other
-#'
-#' @param df data to use
-#' @param id column(s) used for identification
-#' @param n.groups number of groups
-#' @return a list of pairs, each having n.groups elements
+# Forms the complete matched sets of stratified randomization and returns them
+# as a matrix of id values, one row per matched set and n.groups columns, in
+# the order the sets are formed. The incomplete matched set isn't returned.
+# Internal: users call paired_assign().
 #' @import dplyr
 #' @importFrom methods is
-#' @examples
-#' df1 <- data.frame(
-#' id = 1:6,
-#' x = c(1, 1.5, 5, 5.5, 10, 10.5),
-#' y = c(1, 1.5, 5, 5.5, 10, 10.5))
-#' pair(df1, 'id')
-#' @export
-
-
+#' @noRd
 pair <- function(df, id, n.groups = 2){
 
+  sets <- form_matched_sets(df = df, id = id, n.groups = n.groups)$complete
+
+  # Map the row indices to the values of the id column
+  id_vec <- df[[id]]
+  matrix(id_vec[sets], ncol = n.groups)
+}
+
+##### Auxiliary functions #####
+
+# Greedy nearest-neighbour matching in row order. Returns the row indices of
+# the complete matched sets (a matrix with one row per set, in the order the
+# sets were formed) and of the leftover subjects (the incomplete matched set).
+form_matched_sets <- function(df, id, n.groups, matching.vars = NULL){
+
   # Running checks and getting distance matrix from auxiliary function
-  d_mat <- checks_and_preps_dmat(df = df, id = id)
+  d_mat <- checks_and_preps_dmat(df = df, id = id, n.groups = n.groups,
+                                 matching.vars = matching.vars)
 
   # Setting parameters for the matching
   N <- nrow(df)
@@ -34,6 +39,10 @@ pair <- function(df, id, n.groups = 2){
     if(!(c %in% available)) { next } # Going to next iteration of the loop if the subject c is not available anymore
     if(length(available) < n.groups) { break } # Exiting the loop if we have gone through enough of the data
     for(search_lim in nb_matches_needed:N){
+      # argpartsort() uses order(), which is stable: each extra search_lim adds
+      # exactly one candidate, so the number of available matches grows by at
+      # most one per step and stops at nb_matches_needed. Ties go to the
+      # earlier row.
       closest_candidates <- argpartsort(d_mat[,c], search_lim)
       matches <- intersect(available, closest_candidates)
       if(length(matches) == nb_matches_needed){
@@ -42,69 +51,71 @@ pair <- function(df, id, n.groups = 2){
         pairs_mat[nb_pairs,] <- pair
         available <- setdiff(available, pair)
         break
-      } else if(length(matches) > nb_matches_needed){
-        # Resolving ties: suboptimal implementation until required by c++ code
-        warning("The ELSE IF branch in pair() was reached. Time to write a better tie-breaking code")
-        matches <- matches[1:nb_matches_needed]
       }
       # Otherwise, redo the loop for search_lim += 1
     }
   }
 
-  # Map the indices to values in the original data if necessary
-  id_vec <- df[[id]]
-  if(!identical(id_vec, 1:N)){
-    pairs_mat <- matrix(sapply(pairs_mat, function(x) id_vec[x]),
-                        ncol = n.groups)
-  }
-  return(pairs_mat)
+  list(complete = pairs_mat, leftovers = available)
 }
 
-##### Auxiliary functions #####
-checks_and_preps_dmat <- function(df, id){
+checks_and_preps_dmat <- function(df, id, n.groups, matching.vars = NULL){
 
   N <- nrow(df)
 
   # Early input validation
   if(N == 0 | ncol(df) == 0) stop("the data provided is empty")
 
-  #Stopping if there are NA values
-  if(nrow(df %>% stats::na.omit()) != N) stop("please address NA values before using this function")
-
-  #Isolating the identification variable
+  # The id: a single column with unique, non-missing values
+  if(!is.character(id) || length(id) != 1) stop("id must be the name of a single column")
   if(!(id %in% colnames(df))) stop("the id string doesn't match any column name")
+  if(anyNA(df[[id]])) stop("the id column has NA values")
+  if(anyDuplicated(df[[id]]) > 0) stop("the id column has duplicated values")
 
-  # Further input validation
-  #MAYBE NEED TO REMOVE SAPPLY FOR ROBUSTNESS?
-  if(!all(sapply(df, function(x) is.numeric(x)| is.integer(x)| is.factor(x)| is.character(x)))) stop("please format all data columns to numeric, integer, factor or character (which will be treated as factor)")
+  # The number of experimental groups
+  if(!is.numeric(n.groups) || length(n.groups) != 1 || is.na(n.groups) ||
+     n.groups < 2 || n.groups != round(n.groups)) {
+    stop("n.groups must be a whole number of at least 2")
+  }
+  if(N < n.groups) stop("the data has fewer rows than n.groups")
 
-  # Extracting the matching variables for distance measurement
-  matching_vars <- df[, !names(df) %in% id]
+  # The matching variables: every column but the id, unless named
+  if(is.null(matching.vars)){
+    matching.vars <- setdiff(colnames(df), id)
+  } else {
+    if(length(matching.vars) == 0) stop("matching.vars is empty")
+    if(id %in% matching.vars) stop("matching.vars can't include the id column")
+    missing_vars <- setdiff(matching.vars, colnames(df))
+    if(length(missing_vars) > 0) stop("matching.vars names columns that don't exist: ", paste(missing_vars, collapse = ", "))
+  }
+  if(length(matching.vars) == 0) stop("the data has no matching variables besides the id")
+  matching_vars <- df[, matching.vars, drop = FALSE]
 
-  #Handling numeric variables
-  normalized_vars <- data.frame(nrow(matching_vars))
-  if(any(sapply(matching_vars, class)=='numeric')){
-    normalized_vars <- matching_vars %>%
-      dplyr::select_if(function(x) is.numeric(x)|is.integer(x)) %>%
-      dplyr::mutate(dplyr::across(everything(), .fns = scales::rescale))
-  } else {warning("The data has no numeric variables. Results may be unstable.")}
+  supported <- vapply(matching_vars, function(x) is.numeric(x) | is.factor(x) | is.character(x) | is.logical(x), logical(1))
+  if(!all(supported)) stop("matching variables must be numeric, factor, character or logical: ", paste(matching.vars[!supported], collapse = ", "))
 
-  #Handling categorical variables
-  if(any(sapply(matching_vars, class)=='factor'|sapply(matching_vars, class)=='character')){
-    cat_vars <- matching_vars %>%
-      dplyr::select_if(function(x) is.factor(x)|is.character(x)) %>%
-      dplyr::mutate(dplyr::across(everything(), .fns = as.factor))
+  if(anyNA(matching_vars)) stop("please address NA values in the matching variables before using this function")
 
-    #One-hot encoding categorical variables
-    normalized_cat_vars <- as.data.frame(stats::model.matrix( ~.-1, data = cat_vars))
-    normalized_vars <- normalized_vars %>% cbind(normalized_cat_vars)
+  num_cols <- vapply(matching_vars, is.numeric, logical(1))
+  cat_cols <- !num_cols
+
+  # Numeric matching variables (double or integer) are scaled to [0, 1]
+  features <- matrix(numeric(0), nrow = N, ncol = 0)
+  if(any(num_cols)){
+    num_vars <- lapply(as.list(matching_vars)[num_cols], scales::rescale)
+    features <- cbind(features, do.call(cbind, num_vars))
+  }
+
+  # Categorical matching variables are one-hot encoded
+  if(any(cat_cols)){
+    cat_vars <- as.data.frame(lapply(as.list(matching_vars)[cat_cols], as.factor))
+    features <- cbind(features, stats::model.matrix( ~.-1, data = cat_vars))
   }
 
   #Calculating distance matrix
-  d_mat <- normalized_vars %>%
-    stats::dist(method = 'euclidean', diag = TRUE, upper = TRUE) %>%
-    as.matrix()
-  diag(d_mat) <- N + 1
+  d_mat <- as.matrix(stats::dist(features, method = 'euclidean', diag = TRUE, upper = TRUE))
+  # A subject can't be its own match, however large the other distances are
+  diag(d_mat) <- Inf
 
   return(d_mat)
 }
@@ -112,22 +123,8 @@ checks_and_preps_dmat <- function(df, id){
 
 
 
-#' Returns the indices of the n-smallest values in a vector, or in each column of a matrix
-#'
-#' @param dat A vector or a matrix
-#' @param n the number of indices to return
-#'
-#' @return a vector of integers (for a vector input) or a matrix (for a matrix input)
-#' @export
-#'
-#' @examples
-#' # input data is a vector
-#' vec <- c(20, 10, 30, 60, 50, 40)
-#' argpartsort(vec, 3)
-#'
-#' # input data is a matrix
-#' mat <- matrix(data = c(20, 10, 30, 60, 50, 40, 40, 20, 10, 30, 60, 50), ncol = 2)
-#' argpartsort(mat, 2)
+# Returns the indices of the n smallest values in a vector (a vector of
+# integers), or in each column of a matrix (a matrix). Internal.
 argpartsort <- function(dat, n){
 
 
@@ -143,9 +140,4 @@ argpartsort <- function(dat, n){
     ordered_mat <- apply(dat, 2, function(x) order(x)[1:n])
     return(ordered_mat)
   } else stop("the data passed must be in vector or matrix format")
-}
-
-# Normalizing all the numeric vectors in matching_vars
-min_max_norm <- function(x) {
-  (x - min(x)) / (max(x) - min(x))
 }

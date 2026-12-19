@@ -5,6 +5,10 @@
 .DS_Store
 /dev_utils
 /local_test_data
-docs
+/docs/*
+!/docs/agents/
+!/docs/adr/
+!/docs/research/
 inst/doc
 temp_working_script.R
+.claude/settings.local.json
