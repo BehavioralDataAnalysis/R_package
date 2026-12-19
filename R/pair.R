@@ -34,6 +34,10 @@ pair <- function(df, id, n.groups = 2){
     if(!(c %in% available)) { next } # Going to next iteration of the loop if the subject c is not available anymore
     if(length(available) < n.groups) { break } # Exiting the loop if we have gone through enough of the data
     for(search_lim in nb_matches_needed:N){
+      # argpartsort() uses order(), which is stable: each extra search_lim adds
+      # exactly one candidate, so the number of available matches grows by at
+      # most one per step and stops at nb_matches_needed. Ties go to the
+      # earlier row.
       closest_candidates <- argpartsort(d_mat[,c], search_lim)
       matches <- intersect(available, closest_candidates)
       if(length(matches) == nb_matches_needed){
@@ -42,10 +46,6 @@ pair <- function(df, id, n.groups = 2){
         pairs_mat[nb_pairs,] <- pair
         available <- setdiff(available, pair)
         break
-      } else if(length(matches) > nb_matches_needed){
-        # Resolving ties: suboptimal implementation until required by c++ code
-        warning("The ELSE IF branch in pair() was reached. Time to write a better tie-breaking code")
-        matches <- matches[1:nb_matches_needed]
       }
       # Otherwise, redo the loop for search_lim += 1
     }
@@ -143,9 +143,4 @@ argpartsort <- function(dat, n){
     ordered_mat <- apply(dat, 2, function(x) order(x)[1:n])
     return(ordered_mat)
   } else stop("the data passed must be in vector or matrix format")
-}
-
-# Normalizing all the numeric vectors in matching_vars
-min_max_norm <- function(x) {
-  (x - min(x)) / (max(x) - min(x))
 }

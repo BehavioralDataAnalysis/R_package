@@ -95,10 +95,3 @@ test_that("argpartsort works as expected with a matrix", {
   expect_equal(argpartsort(mat, 1), c(2,3))
 })
 
-##### min_max_norm #####
-
-test_that("min_max_norm works as expected", {
-  val <- c(1,2,1,2)
-  expect_equal(min_max_norm(val), c(0,1,0,1))
-})
-
