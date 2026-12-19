@@ -14,26 +14,27 @@
 
 paired_assign <- function(df, id, n.groups = 2){
 
-  # Generating the matched pairs
-  pairs_mat <- pair(df, id = id, n.groups = n.groups)
+  sets <- form_matched_sets(df = df, id = id, n.groups = n.groups)
+  complete <- sets$complete
+  leftovers <- sets$leftovers
+  groups <- 0:(n.groups - 1)
 
-  # Assigning experimental groups to the matched pairs
-  N_pairs <- nrow(pairs_mat)
-  assgnmt <- matrix(0, nrow = N_pairs, ncol = n.groups)
-  for(i in 1:n.groups){
-    assgnmt[,i] <- i - 1
+  grp <- integer(nrow(df))
+  matched.set <- integer(nrow(df))
+
+  # Each complete matched set gets every experimental group once, in random order
+  for(s in seq_len(nrow(complete))){
+    grp[complete[s, ]] <- sample(groups)
+    matched.set[complete[s, ]] <- s
   }
-  shuffled_assgnmt <- t(apply(assgnmt, 1, sample))
 
-  pairs_df <- data.frame(
-    id = c(pairs_mat),
-    grp = c(shuffled_assgnmt)
-  )
+  # The incomplete matched set gets distinct experimental groups, drawn at random
+  if(length(leftovers) > 0){
+    grp[leftovers] <- sample(groups, length(leftovers))
+    matched.set[leftovers] <- nrow(complete) + 1L
+  }
 
-  # Replacing column names
-  colnames(pairs_df) <- c(eval(id), 'grp')
-
-  df_out <- merge(df, pairs_df, by=id)
-
-  return(df_out)
+  df$grp <- grp
+  df$matched.set <- matched.set
+  df
 }

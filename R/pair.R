@@ -17,6 +17,20 @@
 
 pair <- function(df, id, n.groups = 2){
 
+  sets <- form_matched_sets(df = df, id = id, n.groups = n.groups)$complete
+
+  # Map the row indices to the values of the id column
+  id_vec <- df[[id]]
+  matrix(id_vec[sets], ncol = n.groups)
+}
+
+##### Auxiliary functions #####
+
+# Greedy nearest-neighbour matching in row order. Returns the row indices of
+# the complete matched sets (a matrix with one row per set, in the order the
+# sets were formed) and of the leftover subjects (the incomplete matched set).
+form_matched_sets <- function(df, id, n.groups){
+
   # Running checks and getting distance matrix from auxiliary function
   d_mat <- checks_and_preps_dmat(df = df, id = id)
 
@@ -51,16 +65,9 @@ pair <- function(df, id, n.groups = 2){
     }
   }
 
-  # Map the indices to values in the original data if necessary
-  id_vec <- df[[id]]
-  if(!identical(id_vec, 1:N)){
-    pairs_mat <- matrix(sapply(pairs_mat, function(x) id_vec[x]),
-                        ncol = n.groups)
-  }
-  return(pairs_mat)
+  list(complete = pairs_mat, leftovers = available)
 }
 
-##### Auxiliary functions #####
 checks_and_preps_dmat <- function(df, id){
 
   N <- nrow(df)
@@ -79,7 +86,7 @@ checks_and_preps_dmat <- function(df, id){
   if(!all(sapply(df, function(x) is.numeric(x)| is.integer(x)| is.factor(x)| is.character(x)))) stop("please format all data columns to numeric, integer, factor or character (which will be treated as factor)")
 
   # Extracting the matching variables for distance measurement
-  matching_vars <- df[, !names(df) %in% id]
+  matching_vars <- df[, !names(df) %in% id, drop = FALSE]
 
   #Handling numeric variables
   normalized_vars <- data.frame(nrow(matching_vars))
