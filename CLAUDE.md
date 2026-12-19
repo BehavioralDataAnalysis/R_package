@@ -1,5 +1,10 @@
 This is the R package for the companion code to a book I wrote, Behavioral Data Analysis with R and Python. 
 
+## Branching workflow
+
+- `develop` is the working branch. Work either directly on `develop`, or on a temporary local branch that is then merged into `develop` locally.
+- `main` changes only through a pull request on GitHub from `develop`. Never commit or merge into `main` locally.
+
 ## Issue tracker
 
 GitHub Issues on `BehavioralDataAnalysis/R_package`, driven with the `gh` CLI.
