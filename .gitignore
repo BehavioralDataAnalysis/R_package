@@ -10,3 +10,4 @@
 !/docs/adr/
 inst/doc
 temp_working_script.R
+.claude/settings.local.json
