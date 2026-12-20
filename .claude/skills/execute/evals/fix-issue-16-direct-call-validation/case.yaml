@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fix-issue-16-direct-call-validation
+expected_outcome: |
+  Issue 16 is claimed, a test plan is shown, a failing regression test for boot_ci_regression() called directly with a small B is written and seen to fail, the fix makes it pass, the full suite and R CMD check pass, and the work is committed on a fix/16-... branch with Fixes #16, merged into develop with a merge commit, and the issue is commented on and closed.

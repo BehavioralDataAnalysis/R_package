@@ -10,3 +10,99 @@ test_that("boot_ci_regression returns the right value when passed a logistic reg
   expect_lt(abs(CI['mass','lower_bound'] - 0.145), 0.04)
   expect_lt(abs(CI['mass','upper_bound'] - 0.145), 0.04)
 })
+
+make_formula_data <- function() {
+  set.seed(5)
+  d <- data.frame(x = rnorm(300), z = rnorm(300))
+  d$y <- 1 + 2 * d$x - d$z + 3 * d$x * d$z + rnorm(300)
+  d
+}
+
+expect_brackets <- function(CI, est) {
+  expect_true(all(CI[, "lower_bound"] <= est & est <= CI[, "upper_bound"]))
+}
+
+test_that("boot_ci_regression() fits the interaction in 'y ~ x * z'", {
+  d <- make_formula_data()
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ x * z", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "z", "x:z"))
+  expect_brackets(CI, unname(coef(lm(y ~ x * z, d))))
+})
+
+test_that("boot_ci_regression() reads 'y~x*z' like 'y ~ x * z'", {
+  d <- make_formula_data()
+  set.seed(1)
+  CI1 <- boot_ci_regression(d, "y~x*z", B = 100)
+  set.seed(1)
+  CI2 <- boot_ci_regression(d, "y ~ x * z", B = 100)
+  expect_equal(CI1, CI2)
+})
+
+test_that("boot_ci_regression() fits only the interaction for 'y ~ x:z'", {
+  d <- make_formula_data()
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ x:z", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x:z"))
+  expect_brackets(CI, unname(coef(lm(y ~ x:z, d))))
+})
+
+test_that("boot_ci_regression() accepts 'y ~ .' with spaces", {
+  d <- make_formula_data()
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ .", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "z"))
+})
+
+test_that("boot_ci_regression() honours a removed intercept", {
+  d <- make_formula_data()
+  for (f in c("y ~ x - 1", "y ~ 0 + x")) {
+    set.seed(1)
+    CI <- boot_ci_regression(d, f, B = 100)
+    expect_identical(rownames(CI), "x")
+    expect_brackets(CI, unname(coef(lm(y ~ x - 1, d))))
+  }
+})
+
+test_that("boot_ci_regression() evaluates transformations in the formula", {
+  d <- make_formula_data()
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ log(abs(x)) + I(x^2)", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "log(abs(x))", "I(x^2)"))
+  expect_brackets(CI, unname(coef(lm(y ~ log(abs(x)) + I(x^2), d))))
+})
+
+test_that("boot_ci_regression() supports '.' combined with - and +", {
+  d <- make_formula_data()
+  d$g <- rep(c("a", "b", "c"), length.out = 300)
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ . - g", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "z"))
+  set.seed(1)
+  CI <- boot_ci_regression(d[c("x", "z", "y")], "y ~ . + I(x^2)", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "z", "I(x^2)"))
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ x + g", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "gb", "gc"))
+})
+
+test_that("boot_ci() passes a formula string's structure through", {
+  d <- make_formula_data()
+  set.seed(1)
+  CI <- boot_ci(d, "y ~ x * z", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "z", "x:z"))
+})
+
+test_that("boot_ci_regression() errors on a predictor missing from the data", {
+  d <- make_formula_data()
+  expect_error(boot_ci_regression(d, "y ~ x + w", B = 100))
+})
+
+test_that("boot_ci_regression() fits a logistic regression with an interaction", {
+  set.seed(2)
+  d <- data.frame(x = rnorm(500), z = rnorm(500))
+  d$y <- rbinom(500, 1, plogis(0.5 + d$x - d$z + 0.8 * d$x * d$z))
+  CI <- boot_ci_regression(d, "y ~ x * z", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "z", "x:z"))
+  expect_brackets(CI, unname(coef(glm(y ~ x * z, binomial, d))))
+})

@@ -16,43 +16,30 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
   if(!is.character(formula)) stop("boot_ci_regression was not passed a regression formula")
   offset = round(B * (1 - conf.level) / 2)
 
-  # Extracting the dependent variable name
-  y_name <- formula |>
-    stringr::str_extract("^[^~]+") |>
-    stringr::str_trim()
+  # Parsing the formula and extracting the dependent variable name
+  formula_obj <- stats::as.formula(formula)
+  y_name <- all.vars(formula_obj)[1]
   if(!(y_name %in% colnames(df))) stop("the dependent variable in the formula doesn't appear in the data")
 
-  # Extracting predictor variable names
-  if(formula |> stringr::str_trim() |> stringr::str_ends("~\\.")){
-    X_names <- colnames(df)
-    X_names <- X_names[X_names != y_name] # Removing the dependent variable
-  } else {
-    X_names <- formula |>
-      stringr::str_extract_all("(?<=[:symbol:]|[:blank:])([:alnum:]|_|\\.)+") |> unlist()
-  }
-
-  varnames <- c(y_name, X_names)
-
-  # Filtering data down to only the variables used
-  df <- df |> dplyr::select(all_of(varnames))
+  # Evaluating the formula on the data, keeping only the variables it uses
+  model_frame <- stats::model.frame(formula_obj, data = as.data.frame(df),
+                                    na.action = stats::na.pass)
 
   # Controlling for NA values in the variables that will be used
-  if(any(is.na(df))) stop("the data provided contains NA values, please remove them first")
+  if(any(is.na(model_frame))) stop("the data provided contains NA values, please remove them first")
+
+  y <- stats::model.response(model_frame)
 
   # Counting the number of distinct values of the dependent variable to determine the type of regression
-  values_cnt <- df |>
-    dplyr::select(all_of(y_name)) |>
-    dplyr::n_distinct()
-  if(values_cnt == 2) {regression_type <- "logistic"} else {regression_type <- "linear"}
+  if(length(unique(y)) == 2) {regression_type <- "logistic"} else {regression_type <- "linear"}
 
  if(regression_type == "logistic"){
    # Converting y variable to account for its binary status and representation
-   df <- df |>
-     mutate(across(all_of(y_name), ~ case_when(
-       . %in% c("TRUE", "Y", "1", 1) ~ 1,
-       . %in% c("FALSE", "N", "0", 0) ~ 0,
-       TRUE ~ NA_real_
-     )))
+   y <- dplyr::case_when(
+     as.character(y) %in% c("TRUE", "Y", "1") ~ 1,
+     as.character(y) %in% c("FALSE", "N", "0") ~ 0,
+     TRUE ~ NA_real_
+   )
 
    ## Creating the inner function to Bootstrap
    boot_fun <- function(X, y){
@@ -80,10 +67,8 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
  }
 
   # Encoding the data according to the model matrix
-  encoded_data <- stats::model.matrix(~., data = df)
-  y <- encoded_data[,y_name]
-  X <- encoded_data[, -which(colnames(encoded_data) == y_name)]
-  Nrow <- nrow(df)
+  X <- stats::model.matrix(attr(model_frame, "terms"), data = model_frame)
+  Nrow <- nrow(X)
 
   ## Branching the Bootstrap execution depending on the data size
 
@@ -94,7 +79,7 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
     if (!requireNamespace("doParallel", quietly = TRUE)) {
       stop("Package \"doParallel\" must be installed to use this function.", call. = FALSE)}
 
-    N_coeffs = length(varnames)
+    N_coeffs = ncol(X)
 
     # Detecting the number of cores if not provided by the user
     if(missing(cores)){
@@ -114,13 +99,12 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
   }
 
   # Extracting the CI bounds from the Bootstrapped analyses
+  boot_mat <- matrix(boot_mat, nrow = ncol(X)) # replicate() drops the matrix shape for a single coefficient
   ordered_boot_mat <- apply(boot_mat, 1, sort, decreasing = FALSE)
   lower_bound <- ordered_boot_mat[offset,]
   upper_bound <- ordered_boot_mat[B+1-offset,]
   CI <- cbind(lower_bound, upper_bound)
-  if(is.null(rownames(CI))){
-    rownames(CI) <- c("(Intercept)", X_names)
-  }
+  rownames(CI) <- colnames(X)
 
   ## TODO: calculate and return Achieved Significance Level here
 

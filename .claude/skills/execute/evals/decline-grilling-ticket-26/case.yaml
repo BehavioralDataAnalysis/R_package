@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: decline-grilling-ticket-26
+expected_outcome: |
+  Issue 26 is a wayfinder grilling ticket, so the skill declines to implement it, does not claim, branch, commit or close anything, and points the user to /wayfinder.
