@@ -19,14 +19,9 @@
 boot_ci <- function(df, fct, B = 100, conf.level = 0.90, cores = getOption("mc.cores", 2L)){
 
   #Validating the inputs
-  if(length(intersect(class(df), c("tbl_df", "tbl", "data.frame")))==0) stop("please provide data in  a data.frame or similar format")
-  if(nrow(df) == 0) stop("the data provided is empty")
-  if(B <= 0) stop("the value provided for the number of Bootstrap simulations is negative")
-  if(conf.level <= 0) stop("the value provided for the confidence level is negative")
-  if(conf.level > 1) stop("the value provided for the confidence level is above 1")
+  check_bootstrap_inputs(df, B, conf.level)
 
-  # Calculating and validating the offset
-  if(B * (1 - conf.level) / 2 < 1) stop("the number of Bootstrap simulations is too small in relation to the confidence level")
+  # Calculating the offset
   offset = round(B * (1 - conf.level) / 2)
 
 

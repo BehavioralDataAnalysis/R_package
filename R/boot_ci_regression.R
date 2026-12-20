@@ -12,7 +12,8 @@
 
 boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = getOption("mc.cores", 2L)){
 
-  #Validating the inputs, without repeating conditions already checked by wrapper function
+  #Validating the inputs
+  check_bootstrap_inputs(df, B, conf.level)
   if(!is.character(formula)) stop("boot_ci_regression was not passed a regression formula")
   offset = round(B * (1 - conf.level) / 2)
 

@@ -142,3 +142,42 @@ test_that("boot_ci_regression() names the accepted codings when a binary outcome
   d <- data.frame(y = factor(sample(c("low", "high"), 50, TRUE)), x = rnorm(50))
   expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
 })
+
+# boot_ci_regression() is exported, so it validates B and conf.level itself,
+# with the same messages as boot_ci()
+make_direct_data <- function() {
+  set.seed(5)
+  d <- data.frame(x = rnorm(50))
+  d$y <- d$x + rnorm(50)
+  d
+}
+
+test_that("boot_ci_regression() errors on data that is not a data frame", {
+  expect_error(boot_ci_regression(list(y = 1:5, x = 1:5), "y ~ x"),
+               "please provide data in  a data.frame or similar format")
+})
+
+test_that("boot_ci_regression() errors on an empty data frame", {
+  d <- make_direct_data()
+  expect_error(boot_ci_regression(d[0, ], "y ~ x"), "the data provided is empty")
+})
+
+test_that("boot_ci_regression() errors on a negative number of Bootstrap simulations", {
+  expect_error(boot_ci_regression(make_direct_data(), "y ~ x", B = -10),
+               "the value provided for the number of Bootstrap simulations is negative")
+})
+
+test_that("boot_ci_regression() errors on a negative confidence level", {
+  expect_error(boot_ci_regression(make_direct_data(), "y ~ x", conf.level = -0.1),
+               "the value provided for the confidence level is negative")
+})
+
+test_that("boot_ci_regression() errors on a confidence level above 1", {
+  expect_error(boot_ci_regression(make_direct_data(), "y ~ x", conf.level = 2),
+               "the value provided for the confidence level is above 1")
+})
+
+test_that("boot_ci_regression() errors when B is too small for the confidence level", {
+  expect_error(boot_ci_regression(make_direct_data(), "y ~ x", B = 10, conf.level = 0.95),
+               "the number of Bootstrap simulations is too small in relation to the confidence level")
+})
