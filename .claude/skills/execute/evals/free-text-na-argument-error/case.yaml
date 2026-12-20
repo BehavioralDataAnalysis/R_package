@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: free-text-na-argument-error
+expected_outcome: |
+  No issue is claimed or closed. A change/... branch holds test-first work: failing tests for NA B and NA conf.level in boot_ci(), then a fix with clear messages in the package's stop() style; full suite and R CMD check pass; the branch is merged into develop with a merge commit.
