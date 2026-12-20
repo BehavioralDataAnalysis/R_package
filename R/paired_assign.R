@@ -24,7 +24,8 @@
 #' @details
 #' **Matching variables.** Numeric (double or integer) matching variables are
 #' scaled to lie between 0 and 1. Factor, character and logical matching
-#' variables are categorical: they are turned into indicator (0/1) columns.
+#' variables are categorical: each is turned into indicator (0/1) columns, one
+#' per level.
 #' Any other type, such as a date, is an error. Matching variables and `id`
 #' can't hold `NA` values; other columns can, and are returned unchanged.
 #'

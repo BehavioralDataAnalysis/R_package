@@ -206,3 +206,19 @@ test_that("paired_assign won't overwrite existing grp or matched.set columns", {
   expect_error(paired_assign(df1, 'id', matching.vars = 'x'),
                "the data already has a column named matched.set")
 })
+
+test_that("paired_assign gives the same matched sets whatever the order of the categorical matching variables", {
+  d <- data.frame(id = 1:4,
+                  a = c("k", "k", "m", "k"),
+                  b = c("u", "v", "u", "w"))
+  expect_identical(paired_assign(d, "id")$matched.set, c(1L, 1L, 2L, 2L))
+  expect_identical(paired_assign(d[, c("id", "b", "a")], "id")$matched.set, c(1L, 1L, 2L, 2L))
+})
+
+test_that("paired_assign works when a categorical matching variable has a single level", {
+  d <- data.frame(id = 1:4, a = "k", b = c("u", "v", "u", "v"))
+  with_single <- paired_assign(d, "id")
+  without <- paired_assign(d[, c("id", "b")], "id")
+  expect_identical(with_single$matched.set, c(1L, 2L, 1L, 2L))
+  expect_identical(with_single$matched.set, without$matched.set)
+})
