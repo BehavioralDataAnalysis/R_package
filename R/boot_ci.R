@@ -4,7 +4,7 @@
 #' @param fct function or regression formula to run on the data
 #' @param B number of Bootstrap sampling iterations to run
 #' @param conf.level confidence interval percentage to use
-#' @param cores the number of cores to use for parallel processing; defaults to `getOption("mc.cores", 2L)`, i.e. 2 unless the `mc.cores` option is set
+#' @param cores the number of cores to use for parallel processing; defaults to \code{getOption("mc.cores", 2L)}, i.e. 2 unless the \code{mc.cores} option is set
 #' @return if the input is a function: a vector with two values, the lower and upper bounds of the confidence interval; otherwise, if the input is a regression formula, a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient
 #' @import doParallel foreach dplyr parallel stringr
 #' @examples

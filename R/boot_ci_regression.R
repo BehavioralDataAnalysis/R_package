@@ -5,8 +5,8 @@
 #' @param formula regression formula to run on the data. If the dependent variable has exactly two distinct values, a logistic regression is run and the values must be coded 1/0, TRUE/FALSE, "1"/"0", "TRUE"/"FALSE" or "Y"/"N"; otherwise the function stops with an error
 #' @param B number of Bootstrap sampling iterations to run
 #' @param conf.level confidence interval percentage to use
-#' @param cores the number of cores to use for parallel processing; defaults to `getOption("mc.cores", 2L)`, i.e. 2 unless the `mc.cores` option is set
-#' @details For a logistic regression, a Bootstrap resample is completely separated when the fitted model classifies every subject correctly: the maximum likelihood estimate then does not exist and the coefficients are arbitrary. Such resamples are kept in the interval, and the function warns with their number.
+#' @param cores the number of cores to use for parallel processing; defaults to \code{getOption("mc.cores", 2L)}, i.e. 2 unless the \code{mc.cores} option is set
+#' @details For a logistic regression, a Bootstrap sample is completely separated when the fitted model classifies every subject correctly: the maximum likelihood estimate then does not exist and the coefficients are arbitrary. Such Bootstrap samples are kept in the interval, and the function warns with their number.
 #' @return a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient
 #' @import doParallel foreach dplyr parallel stringr fastLogisticRegressionWrap
 #' @export
@@ -54,8 +54,8 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
      # Applying the logistic regression
      fast_model <- fastLogisticRegressionWrap::fast_logistic_regression(X, y)
      coeffs <- sapply(fast_model$coefficients, function(n) signif(n, 3))
-     # A resample is completely separated when the fitted model classifies every
-     # subject correctly: the coefficients are then arbitrary, as the maximum
+     # A Bootstrap sample is completely separated when the fitted model classifies
+     # every subject correctly: the coefficients are then arbitrary, as the maximum
      # likelihood estimate does not exist. It is reported as an extra last value.
      separated <- all((fast_model$fitted.values > 0.5) == (y == 1))
      return(c(coeffs, separated))
@@ -102,13 +102,11 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
   }
 
   # Extracting the CI bounds from the Bootstrapped analyses
+  boot_mat <- matrix(boot_mat, ncol = B) # replicate() drops the matrix shape for a single coefficient
   if(regression_type == "logistic"){
-    boot_mat <- matrix(boot_mat, nrow = ncol(X) + 1) # replicate() drops the matrix shape for a single coefficient
     n_separated <- sum(boot_mat[ncol(X) + 1, ])
     boot_mat <- boot_mat[seq_len(ncol(X)), , drop = FALSE]
-    if(n_separated > 0) warning(n_separated, " of ", B, " Bootstrap resamples were completely separated, so the logistic regression coefficients in the interval are unreliable")
-  } else {
-    boot_mat <- matrix(boot_mat, nrow = ncol(X)) # replicate() drops the matrix shape for a single coefficient
+    if(n_separated > 0) warning(n_separated, " of ", B, " Bootstrap samples were completely separated, so the logistic regression coefficients in the interval are unreliable")
   }
   ordered_boot_mat <- apply(boot_mat, 1, sort, decreasing = FALSE)
   lower_bound <- ordered_boot_mat[offset,]

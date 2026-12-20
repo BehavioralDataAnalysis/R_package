@@ -4,8 +4,8 @@ test_that("boot_ci_regression returns the right value when passed a logistic reg
   df <- starwars |> select(gender, mass, height) |>
     na.omit() |>
     mutate(gender = factor(gender, levels = c("masculine", "feminine"), labels = c(1, 0)))
-  # a few resamples of this small dataset are completely separated (see #25)
-  CI <- suppressWarnings(boot_ci_regression(df,
+  # a few Bootstrap samples of this small dataset are completely separated (see #25)
+  CI <- suppress_separation_warning(boot_ci_regression(df,
                 "gender~mass+height",
                 conf.level = 0.1))
   expect_lt(abs(CI['mass','lower_bound'] - 0.145), 0.04)
@@ -146,12 +146,6 @@ test_that("boot_ci_regression() names the accepted codings when a binary outcome
 
 # boot_ci_regression() is exported, so it validates B and conf.level itself,
 # with the same messages as boot_ci()
-make_direct_data <- function() {
-  set.seed(5)
-  d <- data.frame(x = rnorm(50))
-  d$y <- d$x + rnorm(50)
-  d
-}
 
 test_that("boot_ci_regression() errors on data that is not a data frame", {
   expect_error(boot_ci_regression(list(y = 1:5, x = 1:5), "y ~ x"),
@@ -183,29 +177,15 @@ test_that("boot_ci_regression() errors when B is too small for the confidence le
                "the number of Bootstrap simulations is too small in relation to the confidence level")
 })
 
-# A strong predictor in a small sample: many resamples split the 0s from the 1s
-make_separable_data <- function() {
-  set.seed(2)
-  x <- rnorm(40)
-  data.frame(x = x, y = rbinom(40, 1, plogis(10 * x)))
-}
-
-test_that("boot_ci_regression() warns with the number of completely separated resamples in a logistic regression", {
-  d <- make_separable_data()
-  B <- 200
-  # Expected count: replay the resampling and apply the definition of separation
+test_that("boot_ci_regression() warns that all 200 Bootstrap samples are completely separated when the data are", {
+  # x splits the 0s from the 1s, so every Bootstrap sample is separated too
+  d <- data.frame(x = 1:20, y = as.numeric(1:20 > 10))
   set.seed(1)
-  n_separated <- sum(vapply(seq_len(B), function(b) {
-    i <- sample(nrow(d), replace = TRUE)
-    max(d$x[i][d$y[i] == 0]) < min(d$x[i][d$y[i] == 1])
-  }, logical(1)))
-  expect_gt(n_separated, 0)
-  set.seed(1)
-  expect_warning(boot_ci_regression(d, "y ~ x", B = B),
-                 paste0(n_separated, " of ", B, " Bootstrap resamples were completely separated"))
+  expect_warning(boot_ci_regression(d, "y ~ x", B = 200),
+                 "^200 of 200 Bootstrap samples were completely separated")
 })
 
-test_that("boot_ci_regression() does not warn when no logistic resample is separated", {
+test_that("boot_ci_regression() does not warn when no logistic Bootstrap sample is separated", {
   set.seed(3)
   x <- rnorm(300)
   d <- data.frame(x = x, y = rbinom(300, 1, plogis(0.5 * x)))
@@ -213,10 +193,10 @@ test_that("boot_ci_regression() does not warn when no logistic resample is separ
   expect_no_warning(boot_ci_regression(d, "y ~ x", B = 100))
 })
 
-test_that("boot_ci_regression() still returns an interval when some logistic resamples are separated", {
+test_that("boot_ci_regression() still returns an interval when some logistic Bootstrap samples are separated", {
   d <- make_separable_data()
   set.seed(1)
-  CI <- suppressWarnings(boot_ci_regression(d, "y ~ x", B = 200))
+  CI <- suppress_separation_warning(boot_ci_regression(d, "y ~ x", B = 200))
   expect_identical(rownames(CI), c("(Intercept)", "x"))
   expect_true(all(is.finite(CI)))
 })
