@@ -204,9 +204,32 @@ test_that("boot_ci_regression() warns that all 200 Bootstrap samples are complet
 })
 
 test_that("boot_ci_regression() does not warn when no logistic Bootstrap sample is separated", {
-  set.seed(3)
-  x <- rnorm(300)
-  d <- data.frame(x = x, y = rbinom(300, 1, plogis(0.5 * x)))
+  d <- make_overlapping_data()
+  set.seed(1)
+  expect_no_warning(boot_ci_regression(d, "y ~ x", B = 100))
+})
+
+test_that("boot_ci_regression() counts Bootstrap samples whose logistic fit did not converge", {
+  # fast_logistic_regression() reports convergence even on separated data,
+  # so a stand-in marks every fit as not converged
+  local_altered_logistic_fit(function(fit, y) {
+    fit$converged <- FALSE
+    fit
+  })
+  d <- make_overlapping_data()
+  set.seed(1)
+  expect_warning(boot_ci_regression(d, "y ~ x", B = 100),
+                 "^100 of 100 Bootstrap samples were completely separated or did not converge")
+})
+
+test_that("boot_ci_regression() does not count a subject with fitted probability exactly 0.5 as correctly classified", {
+  # Every 1 is fitted at 0.9 and every 0 at exactly 0.5: the 0s sit on the
+  # boundary, so no Bootstrap sample is classified perfectly
+  local_altered_logistic_fit(function(fit, y) {
+    fit$fitted.values <- ifelse(y == 1, 0.9, 0.5)
+    fit
+  })
+  d <- make_overlapping_data()
   set.seed(1)
   expect_no_warning(boot_ci_regression(d, "y ~ x", B = 100))
 })

@@ -32,5 +32,5 @@ Creates a Bootstrap confidence interval for the output of a linear or logistic r
 directly solving matrix cross-product or using fastLogisticRegressionWrap
 }
 \details{
-For a logistic regression, a Bootstrap sample is completely separated when the fitted model classifies every subject correctly: the maximum likelihood estimate then does not exist and the coefficients are arbitrary. Such Bootstrap samples are kept in the interval, and the function warns with their number.
+For a logistic regression, a Bootstrap sample is completely separated when the fitted model classifies every subject correctly: the maximum likelihood estimate then does not exist and the coefficients are arbitrary. A Bootstrap sample whose fit did not converge is treated the same way. Such Bootstrap samples are kept in the interval, and the function warns with their number. Quasi-complete separation, where the predictors split the 0s from the 1s except for subjects that sit exactly on the boundary, is not detected, although its coefficients are just as arbitrary.
 }

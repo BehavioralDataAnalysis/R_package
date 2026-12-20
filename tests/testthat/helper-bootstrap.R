@@ -59,3 +59,24 @@ n_cores_registered_by_regression <- function(df) {
   boot_ci_regression(df, "y ~ x", B = 4, conf.level = 0.5)
   registered
 }
+
+# A logistic-regression dataset with a weak predictor, whose Bootstrap
+# samples are not separated
+make_overlapping_data <- function() {
+  set.seed(3)
+  x <- rnorm(300)
+  data.frame(x = x, y = rbinom(300, 1, plogis(0.5 * x)))
+}
+
+# Replaces fastLogisticRegressionWrap::fast_logistic_regression() for the
+# calling test with a version whose real fit is then changed by alter_fit(fit, y)
+local_altered_logistic_fit <- function(alter_fit, env = parent.frame()) {
+  real_fit <- fastLogisticRegressionWrap::fast_logistic_regression
+  testthat::local_mocked_bindings(
+    fast_logistic_regression = function(Xmm, ybin, ...) {
+      alter_fit(real_fit(Xmm, ybin, ...), ybin)
+    },
+    .package = "fastLogisticRegressionWrap",
+    .env = env
+  )
+}
