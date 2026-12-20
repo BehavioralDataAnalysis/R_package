@@ -27,20 +27,24 @@ suppress_separation_warning <- function(expr) {
 }
 
 # Runs the Bootstrap loop on a large dataset (parallel branch) and returns
-# the number of distinct worker processes that evaluated the function
+# the number of distinct processes that evaluated the metric function on a
+# Bootstrap sample. The main process counts too: with a single core on Linux
+# and macOS, doParallel's mclapply() runs the loop there rather than in a
+# worker. The calls boot_ci() makes on the original data to validate the
+# function are not counted.
 n_workers_used <- function(df) {
   pid_dir <- tempfile()
   dir.create(pid_dir)
   on.exit(unlink(pid_dir, recursive = TRUE), add = TRUE)
   boot_ci(df,
           function(d) {
-            file.create(file.path(pid_dir, Sys.getpid()))
+            if (!identical(d, df)) file.create(file.path(pid_dir, Sys.getpid()))
             Sys.sleep(0.05)
             1
           },
           B = 40,
           conf.level = 0.5)
-  length(setdiff(list.files(pid_dir), as.character(Sys.getpid())))
+  length(list.files(pid_dir))
 }
 
 # Runs boot_ci_regression() on a large dataset (parallel branch) and returns
