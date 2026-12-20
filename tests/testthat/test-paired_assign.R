@@ -222,3 +222,16 @@ test_that("paired_assign works when a categorical matching variable has a single
   expect_identical(with_single$matched.set, c(1L, 2L, 1L, 2L))
   expect_identical(with_single$matched.set, without$matched.set)
 })
+
+test_that("paired_assign gives every level of a categorical matching variable the same weight", {
+  # Subjects 2 and 3 both differ from subject 1 on b, and subject 3 is
+  # closer on x, so subject 1 is matched with subject 3 (no ties: squared
+  # distances 2.01 against 2.25). Weighting a change to b's first level
+  # less, as treatment coding does, would match subjects 1 and 2 instead.
+  d <- data.frame(id = 1:4,
+                  a = c("k", "k", "k", "m"),
+                  b = c("v", "u", "w", "u"),
+                  x = c(0, 0.5, 0.1, 1))
+  expect_identical(paired_assign(d, "id")$matched.set, c(1L, 2L, 1L, 2L))
+})
+

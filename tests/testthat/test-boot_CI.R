@@ -126,8 +126,8 @@ test_that("boot_ci returns the right value when passed a logistic regression for
                                                                            levels = c("masculine", "feminine"),
                                                                            labels = c(1, 0)))
   df <- df[complete.cases(df), ]
-  # a few resamples of this small dataset are completely separated (see #25)
-  CI <- suppressWarnings(boot_ci(df, "gender~mass+height", conf.level = 0.1))
+  # a few Bootstrap samples of this small dataset are completely separated (see #25)
+  CI <- suppress_separation_warning(boot_ci(df, "gender~mass+height", conf.level = 0.1))
             expect_lt(abs(CI['mass','lower_bound'] - 0.145), 0.04)
             expect_lt(abs(CI['mass','upper_bound'] - 0.145), 0.04)
 })
@@ -135,30 +135,15 @@ test_that("boot_ci returns the right value when passed a logistic regression for
 
 ##### Default number of cores #####
 
-# Runs the Bootstrap loop on a large dataset (parallel branch) and returns
-# the number of distinct worker processes that evaluated the function
-n_workers_used <- function(df) {
-  pid_dir <- tempfile()
-  dir.create(pid_dir)
-  on.exit(unlink(pid_dir, recursive = TRUE), add = TRUE)
-  boot_ci(df,
-          function(d) {
-            file.create(file.path(pid_dir, Sys.getpid()))
-            Sys.sleep(0.05)
-            1
-          },
-          B = 40,
-          conf.level = 0.5)
-  length(setdiff(list.files(pid_dir), as.character(Sys.getpid())))
-}
-
 test_that("boot_ci() uses 2 cores in the parallel branch when mc.cores is unset", {
+  skip_on_cran()
   old <- options(mc.cores = NULL)
   on.exit(options(old), add = TRUE)
   expect_equal(n_workers_used(df_large_num), 2)
 })
 
 test_that("boot_ci() uses 1 core in the parallel branch when options(mc.cores = 1)", {
+  skip_on_cran()
   old <- options(mc.cores = 1)
   on.exit(options(old), add = TRUE)
   expect_equal(n_workers_used(df_large_num), 1)
