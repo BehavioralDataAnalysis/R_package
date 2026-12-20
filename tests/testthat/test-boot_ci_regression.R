@@ -106,3 +106,21 @@ test_that("boot_ci_regression() fits a logistic regression with an interaction",
   expect_identical(rownames(CI), c("(Intercept)", "x", "z", "x:z"))
   expect_brackets(CI, unname(coef(glm(y ~ x * z, binomial, d))))
 })
+
+test_that("boot_ci_regression() names a 2-level factor's row after the non-reference level", {
+  set.seed(5)
+  d <- data.frame(x = rnorm(300), g2 = sample(c("a", "b"), 300, TRUE))
+  d$y <- 1 + 2 * d$x + (d$g2 == "b") * 0.5 + rnorm(300)
+  set.seed(1)
+  CI <- boot_ci_regression(d, "y ~ x + g2", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "g2b"))
+})
+
+test_that("boot_ci_regression() names logistic rows for a 3-level factor like the linear ones", {
+  set.seed(5)
+  d <- data.frame(x = rnorm(300), g = sample(c("a", "b", "c"), 300, TRUE))
+  d$z <- as.integer(d$x + (d$g == "b") + rnorm(300) > 0.5)
+  set.seed(1)
+  CI <- boot_ci_regression(d, "z ~ x + g", B = 100)
+  expect_identical(rownames(CI), c("(Intercept)", "x", "gb", "gc"))
+})

@@ -137,17 +137,18 @@ test_that("boot_ci returns the right value when passed a logistic regression for
 # Runs the Bootstrap loop on a large dataset (parallel branch) and returns
 # the number of distinct worker processes that evaluated the function
 n_workers_used <- function(df) {
-  log_file <- tempfile()
-  on.exit(unlink(log_file), add = TRUE)
+  pid_dir <- tempfile()
+  dir.create(pid_dir)
+  on.exit(unlink(pid_dir, recursive = TRUE), add = TRUE)
   boot_ci(df,
           function(d) {
-            cat(Sys.getpid(), "\n", sep = "", file = log_file, append = TRUE)
+            file.create(file.path(pid_dir, Sys.getpid()))
             Sys.sleep(0.05)
             1
           },
           B = 40,
           conf.level = 0.5)
-  length(setdiff(unique(readLines(log_file)), Sys.getpid()))
+  length(setdiff(list.files(pid_dir), as.character(Sys.getpid())))
 }
 
 test_that("boot_ci() uses 2 cores in the parallel branch when mc.cores is unset", {
