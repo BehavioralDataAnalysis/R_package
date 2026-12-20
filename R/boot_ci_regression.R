@@ -5,12 +5,12 @@
 #' @param formula regression formula to run on the data
 #' @param B number of Bootstrap sampling iterations to run
 #' @param conf.level confidence interval percentage to use
-#' @param cores the number of cores to use for parallel processing
+#' @param cores the number of cores to use for parallel processing; defaults to `getOption("mc.cores", 2L)`, i.e. 2 unless the `mc.cores` option is set
 #' @return a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient
 #' @import doParallel foreach dplyr parallel stringr fastLogisticRegressionWrap
 #' @export
 
-boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 2){
+boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = getOption("mc.cores", 2L)){
 
   #Validating the inputs, without repeating conditions already checked by wrapper function
   if(!is.character(formula)) stop("boot_ci_regression was not passed a regression formula")
@@ -81,10 +81,6 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
 
     N_coeffs = ncol(X)
 
-    # Detecting the number of cores if not provided by the user
-    if(missing(cores)){
-      cores <- parallel::detectCores() - 1
-    }
     # Initializing the cluster
     doParallel::registerDoParallel(cores = cores)
     boot_mat <- matrix(data = NA, nrow = N_coeffs, ncol = B)

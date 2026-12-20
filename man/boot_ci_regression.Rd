@@ -5,7 +5,13 @@
 \title{Creates a Bootstrap confidence interval for the output of a linear or logistic regression,
 directly solving matrix cross-product or using fastLogisticRegressionWrap}
 \usage{
-boot_ci_regression(df, formula, B = 100, conf.level = 0.9, cores = 2)
+boot_ci_regression(
+  df,
+  formula,
+  B = 100,
+  conf.level = 0.9,
+  cores = getOption("mc.cores", 2L)
+)
 }
 \arguments{
 \item{df}{data to use}
@@ -16,7 +22,7 @@ boot_ci_regression(df, formula, B = 100, conf.level = 0.9, cores = 2)
 
 \item{conf.level}{confidence interval percentage to use}
 
-\item{cores}{the number of cores to use for parallel processing}
+\item{cores}{the number of cores to use for parallel processing; defaults to `getOption("mc.cores", 2L)`, i.e. 2 unless the `mc.cores` option is set}
 }
 \value{
 a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient
