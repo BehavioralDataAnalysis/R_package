@@ -144,6 +144,24 @@ test_that("boot_ci_regression() names the accepted codings when a binary outcome
   expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
 })
 
+test_that("boot_ci_regression() names the accepted codings when a binary outcome mixes \"1\" and \"TRUE\"", {
+  set.seed(1)
+  d <- data.frame(y = sample(c("1", "TRUE"), 50, TRUE), x = rnorm(50))
+  expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
+})
+
+test_that("boot_ci_regression() names the accepted codings when a binary outcome mixes \"Y\" and \"0\"", {
+  set.seed(1)
+  d <- data.frame(y = sample(c("Y", "0"), 50, TRUE), x = rnorm(50))
+  expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
+})
+
+test_that("boot_ci_regression() accepts a binary outcome coded \"Y\"/\"N\"", {
+  set.seed(1)
+  d <- data.frame(y = sample(c("Y", "N"), 50, TRUE), x = rnorm(50))
+  expect_no_error(boot_ci_regression(d, "y ~ x", B = 100))
+})
+
 # boot_ci_regression() is exported, so it validates B and conf.level itself,
 # with the same messages as boot_ci()
 

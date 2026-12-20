@@ -36,13 +36,12 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
   if(length(unique(y)) == 2) {regression_type <- "logistic"} else {regression_type <- "linear"}
 
  if(regression_type == "logistic"){
-   # Converting y variable to account for its binary status and representation
-   y <- dplyr::case_when(
-     as.character(y) %in% c("TRUE", "Y", "1") ~ 1,
-     as.character(y) %in% c("FALSE", "N", "0") ~ 0,
-     TRUE ~ NA_real_
-   )
-   if(any(is.na(y))) stop("the dependent variable has two distinct values but they are not coded 1/0, TRUE/FALSE, \"1\"/\"0\", \"TRUE\"/\"FALSE\" or \"Y\"/\"N\"")
+   # Converting y variable to account for its binary status and representation:
+   # its two values must be one of the accepted pairs, not a mix of two codings
+   y_values <- sort(unique(as.character(y)))
+   accepted_pairs <- list(c("0", "1"), c("FALSE", "TRUE"), c("N", "Y"))
+   if(!any(vapply(accepted_pairs, identical, logical(1), y_values))) stop("the dependent variable has two distinct values but they are not coded 1/0, TRUE/FALSE, \"1\"/\"0\", \"TRUE\"/\"FALSE\" or \"Y\"/\"N\"")
+   y <- as.numeric(as.character(y) %in% c("1", "TRUE", "Y"))
 
    ## Creating the inner function to Bootstrap
    boot_fun <- function(X, y){
