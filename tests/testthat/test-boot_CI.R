@@ -126,7 +126,8 @@ test_that("boot_ci returns the right value when passed a logistic regression for
                                                                            levels = c("masculine", "feminine"),
                                                                            labels = c(1, 0)))
   df <- df[complete.cases(df), ]
-  CI <- boot_ci(df, "gender~mass+height", conf.level = 0.1)
+  # a few resamples of this small dataset are completely separated (see #25)
+  CI <- suppressWarnings(boot_ci(df, "gender~mass+height", conf.level = 0.1))
             expect_lt(abs(CI['mass','lower_bound'] - 0.145), 0.04)
             expect_lt(abs(CI['mass','upper_bound'] - 0.145), 0.04)
 })

@@ -31,3 +31,6 @@ a matrix where each row contains the lower and upper bounds of the confidence in
 Creates a Bootstrap confidence interval for the output of a linear or logistic regression,
 directly solving matrix cross-product or using fastLogisticRegressionWrap
 }
+\details{
+For a logistic regression, a Bootstrap resample is completely separated when the fitted model classifies every subject correctly: the maximum likelihood estimate then does not exist and the coefficients are arbitrary. Such resamples are kept in the interval, and the function warns with their number.
+}

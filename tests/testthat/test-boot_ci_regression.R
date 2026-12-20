@@ -4,9 +4,10 @@ test_that("boot_ci_regression returns the right value when passed a logistic reg
   df <- starwars |> select(gender, mass, height) |>
     na.omit() |>
     mutate(gender = factor(gender, levels = c("masculine", "feminine"), labels = c(1, 0)))
-  CI <- boot_ci_regression(df,
+  # a few resamples of this small dataset are completely separated (see #25)
+  CI <- suppressWarnings(boot_ci_regression(df,
                 "gender~mass+height",
-                conf.level = 0.1)
+                conf.level = 0.1))
   expect_lt(abs(CI['mass','lower_bound'] - 0.145), 0.04)
   expect_lt(abs(CI['mass','upper_bound'] - 0.145), 0.04)
 })
@@ -180,4 +181,42 @@ test_that("boot_ci_regression() errors on a confidence level above 1", {
 test_that("boot_ci_regression() errors when B is too small for the confidence level", {
   expect_error(boot_ci_regression(make_direct_data(), "y ~ x", B = 10, conf.level = 0.95),
                "the number of Bootstrap simulations is too small in relation to the confidence level")
+})
+
+# A strong predictor in a small sample: many resamples split the 0s from the 1s
+make_separable_data <- function() {
+  set.seed(2)
+  x <- rnorm(40)
+  data.frame(x = x, y = rbinom(40, 1, plogis(10 * x)))
+}
+
+test_that("boot_ci_regression() warns with the number of completely separated resamples in a logistic regression", {
+  d <- make_separable_data()
+  B <- 200
+  # Expected count: replay the resampling and apply the definition of separation
+  set.seed(1)
+  n_separated <- sum(vapply(seq_len(B), function(b) {
+    i <- sample(nrow(d), replace = TRUE)
+    max(d$x[i][d$y[i] == 0]) < min(d$x[i][d$y[i] == 1])
+  }, logical(1)))
+  expect_gt(n_separated, 0)
+  set.seed(1)
+  expect_warning(boot_ci_regression(d, "y ~ x", B = B),
+                 paste0(n_separated, " of ", B, " Bootstrap resamples were completely separated"))
+})
+
+test_that("boot_ci_regression() does not warn when no logistic resample is separated", {
+  set.seed(3)
+  x <- rnorm(300)
+  d <- data.frame(x = x, y = rbinom(300, 1, plogis(0.5 * x)))
+  set.seed(1)
+  expect_no_warning(boot_ci_regression(d, "y ~ x", B = 100))
+})
+
+test_that("boot_ci_regression() still returns an interval when some logistic resamples are separated", {
+  d <- make_separable_data()
+  set.seed(1)
+  CI <- suppressWarnings(boot_ci_regression(d, "y ~ x", B = 200))
+  expect_identical(rownames(CI), c("(Intercept)", "x"))
+  expect_true(all(is.finite(CI)))
 })
