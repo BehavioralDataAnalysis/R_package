@@ -42,3 +42,20 @@ n_workers_used <- function(df) {
           conf.level = 0.5)
   length(setdiff(list.files(pid_dir), as.character(Sys.getpid())))
 }
+
+# Runs boot_ci_regression() on a large dataset (parallel branch) and returns
+# the number of cores it registered. registerDoParallel() is replaced by a
+# stand-in that records its cores and runs the loop serially, because the
+# regression has no metric function to report which worker ran it.
+n_cores_registered_by_regression <- function(df) {
+  registered <- NULL
+  testthat::local_mocked_bindings(
+    registerDoParallel = function(cl, cores = NULL, ...) {
+      registered <<- cores
+      foreach::registerDoSEQ()
+    },
+    .package = "doParallel"
+  )
+  boot_ci_regression(df, "y ~ x", B = 4, conf.level = 0.5)
+  registered
+}

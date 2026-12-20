@@ -218,3 +218,17 @@ test_that("boot_ci_regression() still returns an interval when some logistic Boo
   expect_identical(rownames(CI), c("(Intercept)", "x"))
   expect_true(all(is.finite(CI)))
 })
+
+test_that("boot_ci_regression() registers 2 cores in the parallel branch when mc.cores is unset", {
+  skip_on_cran()
+  old <- options(mc.cores = NULL)
+  on.exit(options(old), add = TRUE)
+  expect_equal(n_cores_registered_by_regression(df_large_num), 2)
+})
+
+test_that("boot_ci_regression() registers 1 core in the parallel branch when options(mc.cores = 1)", {
+  skip_on_cran()
+  old <- options(mc.cores = 1)
+  on.exit(options(old), add = TRUE)
+  expect_equal(n_cores_registered_by_regression(df_large_num), 1)
+})
