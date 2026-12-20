@@ -124,3 +124,21 @@ test_that("boot_ci_regression() names logistic rows for a 3-level factor like th
   CI <- boot_ci_regression(d, "z ~ x + g", B = 100)
   expect_identical(rownames(CI), c("(Intercept)", "x", "gb", "gc"))
 })
+
+test_that("boot_ci_regression() names the accepted codings when a binary outcome is coded 1/2", {
+  set.seed(1)
+  d <- data.frame(y = sample(c(1, 2), 50, TRUE), x = rnorm(50))
+  expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
+})
+
+test_that("boot_ci_regression() names the accepted codings when a binary outcome is coded \"yes\"/\"no\"", {
+  set.seed(1)
+  d <- data.frame(y = sample(c("yes", "no"), 50, TRUE), x = rnorm(50))
+  expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
+})
+
+test_that("boot_ci_regression() names the accepted codings when a binary outcome is a factor with other labels", {
+  set.seed(1)
+  d <- data.frame(y = factor(sample(c("low", "high"), 50, TRUE)), x = rnorm(50))
+  expect_error(boot_ci_regression(d, "y ~ x", B = 100), "not coded 1/0")
+})

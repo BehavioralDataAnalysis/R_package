@@ -16,7 +16,7 @@ boot_ci_regression(
 \arguments{
 \item{df}{data to use}
 
-\item{formula}{regression formula to run on the data}
+\item{formula}{regression formula to run on the data. If the dependent variable has exactly two distinct values, a logistic regression is run and the values must be coded 1/0, TRUE/FALSE, "1"/"0", "TRUE"/"FALSE" or "Y"/"N"; otherwise the function stops with an error}
 
 \item{B}{number of Bootstrap sampling iterations to run}
 

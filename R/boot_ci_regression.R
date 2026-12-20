@@ -2,7 +2,7 @@
 #' directly solving matrix cross-product or using fastLogisticRegressionWrap
 #'
 #' @param df data to use
-#' @param formula regression formula to run on the data
+#' @param formula regression formula to run on the data. If the dependent variable has exactly two distinct values, a logistic regression is run and the values must be coded 1/0, TRUE/FALSE, "1"/"0", "TRUE"/"FALSE" or "Y"/"N"; otherwise the function stops with an error
 #' @param B number of Bootstrap sampling iterations to run
 #' @param conf.level confidence interval percentage to use
 #' @param cores the number of cores to use for parallel processing; defaults to `getOption("mc.cores", 2L)`, i.e. 2 unless the `mc.cores` option is set
@@ -40,6 +40,7 @@ boot_ci_regression <- function(df, formula, B = 100, conf.level = 0.90, cores = 
      as.character(y) %in% c("FALSE", "N", "0") ~ 0,
      TRUE ~ NA_real_
    )
+   if(any(is.na(y))) stop("the dependent variable has two distinct values but they are not coded 1/0, TRUE/FALSE, \"1\"/\"0\", \"TRUE\"/\"FALSE\" or \"Y\"/\"N\"")
 
    ## Creating the inner function to Bootstrap
    boot_fun <- function(X, y){
