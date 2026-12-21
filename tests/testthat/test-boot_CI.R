@@ -126,8 +126,25 @@ test_that("boot_ci returns the right value when passed a logistic regression for
                                                                            levels = c("masculine", "feminine"),
                                                                            labels = c(1, 0)))
   df <- df[complete.cases(df), ]
-  CI <- boot_ci(df, "gender~mass+height", conf.level = 0.1)
+  # a few Bootstrap samples of this small dataset are completely separated (see #25)
+  CI <- suppress_separation_warning(boot_ci(df, "gender~mass+height", conf.level = 0.1))
             expect_lt(abs(CI['mass','lower_bound'] - 0.145), 0.04)
             expect_lt(abs(CI['mass','upper_bound'] - 0.145), 0.04)
 })
 
+
+##### Default number of cores #####
+
+test_that("boot_ci() uses 2 cores in the parallel branch when mc.cores is unset", {
+  skip_on_cran()
+  old <- options(mc.cores = NULL)
+  on.exit(options(old), add = TRUE)
+  expect_equal(n_workers_used(df_large_num), 2)
+})
+
+test_that("boot_ci() uses 1 core in the parallel branch when options(mc.cores = 1)", {
+  skip_on_cran()
+  old <- options(mc.cores = 1)
+  on.exit(options(old), add = TRUE)
+  expect_equal(n_workers_used(df_large_num), 1)
+})

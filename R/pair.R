@@ -106,10 +106,14 @@ checks_and_preps_dmat <- function(df, id, n.groups, matching.vars = NULL){
     features <- cbind(features, do.call(cbind, num_vars))
   }
 
-  # Categorical matching variables are one-hot encoded
+  # Categorical matching variables get one indicator column per level, each
+  # variable in the same way, whatever its position or its number of levels
   if(any(cat_cols)){
-    cat_vars <- as.data.frame(lapply(as.list(matching_vars)[cat_cols], as.factor))
-    features <- cbind(features, stats::model.matrix( ~.-1, data = cat_vars))
+    indicators <- lapply(as.list(matching_vars)[cat_cols], function(v){
+      v <- as.factor(v)
+      outer(as.integer(v), seq_along(levels(v)), "==") * 1
+    })
+    features <- cbind(features, do.call(cbind, indicators))
   }
 
   #Calculating distance matrix

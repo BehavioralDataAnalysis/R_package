@@ -4,7 +4,7 @@
 \alias{boot_ci}
 \title{Creates a Bootstrap confidence interval for the output of a function}
 \usage{
-boot_ci(df, fct, B = 100, conf.level = 0.9, cores = 2)
+boot_ci(df, fct, B = 100, conf.level = 0.9, cores = getOption("mc.cores", 2L))
 }
 \arguments{
 \item{df}{data to use}
@@ -15,7 +15,7 @@ boot_ci(df, fct, B = 100, conf.level = 0.9, cores = 2)
 
 \item{conf.level}{confidence interval percentage to use}
 
-\item{cores}{the number of cores to use for parallel processing}
+\item{cores}{the number of cores to use for parallel processing; defaults to \code{getOption("mc.cores", 2L)}, i.e. 2 unless the \code{mc.cores} option is set}
 }
 \value{
 if the input is a function: a vector with two values, the lower and upper bounds of the confidence interval; otherwise, if the input is a regression formula, a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient

@@ -5,18 +5,24 @@
 \title{Creates a Bootstrap confidence interval for the output of a linear or logistic regression,
 directly solving matrix cross-product or using fastLogisticRegressionWrap}
 \usage{
-boot_ci_regression(df, formula, B = 100, conf.level = 0.9, cores = 2)
+boot_ci_regression(
+  df,
+  formula,
+  B = 100,
+  conf.level = 0.9,
+  cores = getOption("mc.cores", 2L)
+)
 }
 \arguments{
 \item{df}{data to use}
 
-\item{formula}{regression formula to run on the data}
+\item{formula}{regression formula to run on the data. If the dependent variable has exactly two distinct values, a logistic regression is run and the values must be coded 1/0, TRUE/FALSE, "1"/"0", "TRUE"/"FALSE" or "Y"/"N"; otherwise the function stops with an error}
 
 \item{B}{number of Bootstrap sampling iterations to run}
 
 \item{conf.level}{confidence interval percentage to use}
 
-\item{cores}{the number of cores to use for parallel processing}
+\item{cores}{the number of cores to use for parallel processing; defaults to \code{getOption("mc.cores", 2L)}, i.e. 2 unless the \code{mc.cores} option is set}
 }
 \value{
 a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient
@@ -24,4 +30,7 @@ a matrix where each row contains the lower and upper bounds of the confidence in
 \description{
 Creates a Bootstrap confidence interval for the output of a linear or logistic regression,
 directly solving matrix cross-product or using fastLogisticRegressionWrap
+}
+\details{
+For a logistic regression, a Bootstrap sample is completely separated when the fitted model classifies every subject correctly: the maximum likelihood estimate then does not exist and the coefficients are arbitrary. A Bootstrap sample whose fit did not converge is treated the same way. Such Bootstrap samples are kept in the interval, and the function warns with their number. Quasi-complete separation, where the predictors split the 0s from the 1s except for subjects that sit exactly on the boundary, is not detected, although its coefficients are just as arbitrary.
 }

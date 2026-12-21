@@ -4,7 +4,7 @@
 #' @param fct function or regression formula to run on the data
 #' @param B number of Bootstrap sampling iterations to run
 #' @param conf.level confidence interval percentage to use
-#' @param cores the number of cores to use for parallel processing
+#' @param cores the number of cores to use for parallel processing; defaults to \code{getOption("mc.cores", 2L)}, i.e. 2 unless the \code{mc.cores} option is set
 #' @return if the input is a function: a vector with two values, the lower and upper bounds of the confidence interval; otherwise, if the input is a regression formula, a matrix where each row contains the lower and upper bounds of the confidence interval for the corresponding regression coefficient
 #' @import doParallel foreach dplyr parallel stringr
 #' @examples
@@ -16,17 +16,12 @@
 #' boot_ci(df1, function(df) mean(df$x), cores = 2)
 #' @export
 
-boot_ci <- function(df, fct, B = 100, conf.level = 0.90, cores = 2){
+boot_ci <- function(df, fct, B = 100, conf.level = 0.90, cores = getOption("mc.cores", 2L)){
 
   #Validating the inputs
-  if(length(intersect(class(df), c("tbl_df", "tbl", "data.frame")))==0) stop("please provide data in  a data.frame or similar format")
-  if(nrow(df) == 0) stop("the data provided is empty")
-  if(B <= 0) stop("the value provided for the number of Bootstrap simulations is negative")
-  if(conf.level <= 0) stop("the value provided for the confidence level is negative")
-  if(conf.level > 1) stop("the value provided for the confidence level is above 1")
+  check_bootstrap_inputs(df, B, conf.level)
 
-  # Calculating and validating the offset
-  if(B * (1 - conf.level) / 2 < 1) stop("the number of Bootstrap simulations is too small in relation to the confidence level")
+  # Calculating the offset
   offset = round(B * (1 - conf.level) / 2)
 
 
@@ -50,10 +45,6 @@ boot_ci <- function(df, fct, B = 100, conf.level = 0.90, cores = 2){
       if (!requireNamespace("doParallel", quietly = TRUE)) {
         stop("Package \"doParallel\" must be installed to use this function.", call. = FALSE)}
 
-      # Detecting the number of cores if not provided by the user
-      if(missing(cores)){
-        cores <- parallel::detectCores() - 1
-      }
       # Initializing the cluster
       doParallel::registerDoParallel(cores = cores)
       boot_vec <- rep(NA, B)
